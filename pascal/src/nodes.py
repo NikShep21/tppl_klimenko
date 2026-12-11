@@ -10,6 +10,9 @@ class Number:
     token: Token
     value: int | float
 
+@dataclass(frozen=True)
+class Print:
+    expression: Expression
 
 @dataclass(frozen=True)
 class Variable:
@@ -40,4 +43,4 @@ class Assignment:
 
 @dataclass(frozen=True)
 class Block:
-    statements: list[Assignment | Block]
+    statements: list[Assignment | Block | Print]

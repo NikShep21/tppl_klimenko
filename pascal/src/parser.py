@@ -1,4 +1,4 @@
-from .nodes import Assignment, Binary, Block, Expression, Number, Unary, Variable
+from .nodes import Assignment, Binary, Block, Expression, Number, Print, Unary, Variable
 from .tokens import SyntaxError, Token
 
 
@@ -38,7 +38,11 @@ class Parser:
         self._expect("END", "END")
         return Block(statements)
 
-    def _read_statement(self) -> Assignment | Block | None:
+    def _read_statement(self) -> Assignment | Block | None | Print:
+        if self._current.kind == "PRINT":
+            self._expect("PRINT", "PRINT")
+            return Print(self._read_expression())
+            
         if self._current.kind == "BEGIN":
             return self._read_block()
         if self._current.kind == "ID":
@@ -58,7 +62,7 @@ class Parser:
 
     def _read_term(self) -> Expression:
         node = self._read_unary()
-        while self._current.kind == "OPERATOR" and self._current.value in {"*", "/"}:
+        while self._current.kind == "OPERATOR" and self._current.value in {"*", "/", "%"}:
             operator = self._expect("OPERATOR", "operator")
             node = Binary(node, operator, self._read_unary())
         return node

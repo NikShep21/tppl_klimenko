@@ -1,9 +1,9 @@
 from .tokens import LexicalError, Token
 
 
-KEYWORDS = {"BEGIN", "END"}
+KEYWORDS = {"BEGIN", "END", "PRINT"}
 SYMBOLS = {":=": "ASSIGN", ";": "SEMI", "(": "LPAREN", ")": "RPAREN", ".": "DOT"}
-OPERATORS = {"+", "-", "*", "/"}
+OPERATORS = {"+", "-", "*", "/", "%"}
 DIGITS = "0123456789"
 
 
@@ -64,6 +64,7 @@ class Lexer:
                 break
             self._index += 1
         word = self._source[start:self._index]
+        
         return word.upper() if word.upper() in KEYWORDS else "ID"
 
     def _skip_digits(self) -> None:

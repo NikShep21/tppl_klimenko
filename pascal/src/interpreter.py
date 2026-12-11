@@ -1,10 +1,10 @@
 import operator
 
-from .nodes import Block, Expression, Number, Unary, Variable
+from .nodes import Block, Expression, Number, Print, Unary, Variable
 from .tokens import RuntimeError
 
 
-BINARY_OPERATIONS = {"+": operator.add, "-": operator.sub, "*": operator.mul, "/": operator.truediv}
+BINARY_OPERATIONS = {"+": operator.add, "-": operator.sub, "*": operator.mul, "/": operator.truediv, "%": operator.mod}
 UNARY_OPERATIONS = {"+": operator.pos, "-": operator.neg}
 
 
@@ -28,6 +28,8 @@ class Interpreter:
             for statement in block.statements:
                 if isinstance(statement, Block):
                     self._execute_block(statement)
+                elif isinstance(statement, Print):
+                    print(self._evaluate(statement.expression))
                 else:
                     value = self._evaluate(statement.expression)
                     target = self._find_scope(statement.name.value)
@@ -41,6 +43,7 @@ class Interpreter:
     def _evaluate(self, node: Expression) -> int | float:
         if isinstance(node, Number):
             return node.value
+        
         if isinstance(node, Variable):
             scope = self._find_scope(node.token.value)
             if scope is None:
@@ -50,6 +53,6 @@ class Interpreter:
             return UNARY_OPERATIONS[node.operator.value](self._evaluate(node.operand))
         left = self._evaluate(node.left)
         right = self._evaluate(node.right)
-        if node.operator.value == "/" and right == 0:
+        if node.operator.value in {"/", "%"} and right == 0:
             raise RuntimeError("division by zero", node.operator)
         return BINARY_OPERATIONS[node.operator.value](left, right)
