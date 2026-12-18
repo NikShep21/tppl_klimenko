@@ -11,11 +11,11 @@
 Режим симуляции:
 
 ```bash
-python3 glow/main.py glow/example.glow
+python3 glow/main.py glow/program.glow
 ```
 
 Режим работы с Arduino:
 
 ```bash
-python3 glow/main.py glow/example.glow --port /dev/ttyACM0
+python3 glow/main.py glow/program.glow --port /dev/ttyACM0
 ```
