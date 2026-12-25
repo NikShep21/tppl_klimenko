@@ -10,7 +10,8 @@ HOSTS = ("95.163.237.76", "84.237.21.36")
 ACCESS_KEY = b"isu_pt"
 ACCESS_REPLY = b"granted"
 REQUEST = b"get"
-IO_TIMEOUT = 1.0
+CONNECT_TIMEOUT = 1.5
+IO_TIMEOUT = 3.0
 RETRY_DELAY = 0.1
 
 
@@ -72,14 +73,17 @@ def poll(
     sensor: Sensor, hosts: tuple[str, ...], deadline: float, stop: Event,
     handle_packet: Callable[[bytes], None],
 ) -> None:
+    preferred = 0
     packet_size = sensor.payload.size + 1
     while not stop.is_set() and monotonic() < deadline:
-        for host in hosts:
+        for offset in range(len(hosts)):
+            index = (preferred + offset) % len(hosts)
+            host = hosts[index]
             remaining = deadline - monotonic()
             if stop.is_set() or remaining <= 0:
                 return
             try:
-                connection = socket.create_connection((host, sensor.port), min(IO_TIMEOUT, remaining))
+                connection = socket.create_connection((host, sensor.port), min(CONNECT_TIMEOUT, remaining))
             except OSError:
                 continue
             with connection:
@@ -89,6 +93,7 @@ def poll(
                     continue
                 if reply != ACCESS_REPLY:
                     continue
+                preferred = index
                 while not stop.is_set() and monotonic() < deadline:
                     try:
                         packet = exchange(connection, REQUEST, packet_size, deadline)
@@ -96,6 +101,7 @@ def poll(
                         break
                     if packet:
                         handle_packet(packet)
-                    if len(packet) != packet_size:
+                    if decode_packet(packet, sensor) is None:
                         break
+            break
         stop.wait(max(0, min(RETRY_DELAY, deadline - monotonic())))

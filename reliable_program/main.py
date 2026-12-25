@@ -17,6 +17,7 @@ from reliable_program.sensor import HOSTS, SENSORS, Sensor, decode_packet, poll
 
 
 CONNECTIONS_PER_SENSOR = 4
+PROGRESS_INTERVAL = 5.0
 
 
 class CsvResults:
@@ -49,8 +50,10 @@ class CsvResults:
             self.saved += 1
 
     def summary(self) -> str:
-        return (f"{self.sensor.name}: received={self.received}, "
-                f"valid={self.valid}, saved={self.saved}")
+        with self._lock:
+            percent = 100 * self.valid / self.received if self.received else 0
+            return (f"{self.sensor.name}: received={self.received}, "
+                    f"valid={self.valid} ({percent:.1f}%), saved={self.saved}")
 
 
 def collect(
@@ -71,8 +74,17 @@ def collect(
                 for _ in range(CONNECTIONS_PER_SENSOR)
             ]
             try:
-                wait(workers)
+                pending = set(workers)
+                while pending:
+                    completed, pending = wait(pending, timeout=PROGRESS_INTERVAL)
+                    for worker in completed:
+                        worker.result()
+                    if pending:
+                        for result in results:
+                            print(result.summary(), flush=True)
             except KeyboardInterrupt:
+                print("Остановка сбора...", flush=True)
+            finally:
                 stop.set()
             for worker in workers:
                 worker.result()
@@ -86,13 +98,15 @@ def main(argv: list[str] | None = None) -> int:
     if not math.isfinite(args.duration) or args.duration <= 0:
         parser.error("--duration должна быть положительным конечным числом")
 
+    print(f"Сбор запущен на {args.duration:g} с", flush=True)
     try:
         results = collect(args.duration)
     except OSError as error:
         print(f"Ошибка записи CSV: {error}", file=sys.stderr)
         return 1
+    print("Сбор завершён.", flush=True)
     for result in results:
-        print(result.summary())
+        print(result.summary(), flush=True)
     return 0
 
 
